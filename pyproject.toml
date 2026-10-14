@@ -1,0 +1,34 @@
+[project]
+name = "projet-gdelt"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "lbouquerel53", email = "luigi.bouquerel@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.5.6",
+    "gliner>=0.2.29",
+    "gwenflow>=0.8.2",
+    "pandas>=3.0.6",
+    "polars>=2.0.0",
+    "protobuf>=7.36.2",
+    "pyarrow>=25.0.1",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "rich>=15.0.0",
+    "spacy>=3.8.16",
+    "streamlit>=1.65.0",
+    "textblob>=0.20.1",
+    "tiktoken>=0.14.0",
+    "tqdm>=4.70.1",
+    "trafilatura>=2.3.1",
+]
+
+[project.scripts]
+projet-gdelt = "projet_gdelt:main"
+
+[build-system]
+requires = ["uv_build>=0.12.12,<0.13.0"]
+build-backend = "uv_build"

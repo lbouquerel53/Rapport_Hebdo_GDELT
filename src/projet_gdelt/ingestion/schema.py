@@ -146,6 +146,8 @@ SELECTED_COLUMNS = [
     "AvgTone",
     "ActionGeo_FullName",
     "ActionGeo_CountryCode",
+    "ActionGeo_Lat",
+    "ActionGeo_Long",
     "DATEADDED",
     "SOURCEURL",
 ]
@@ -159,5 +161,7 @@ COLUMN_DTYPES = {
     "NumSources": "int64",
     "NumArticles": "int64",
     "AvgTone": "float64",
+    "ActionGeo_Lat": "float64",
+    "ActionGeo_Long": "float64",
     "DATEADDED": "int64",
 }

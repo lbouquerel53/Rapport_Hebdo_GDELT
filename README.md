@@ -1,100 +1,102 @@
-# GDELT Geopolitics Agent 🌍 (NLP & GenAI Project)
+# GDELT Geopolitics Intelligence Agent
 
-Projet d'analyse géopolitique mondiale utilisant les données de flux continus **GDELT 2.0**, couplé à une base analytique **DuckDB / Parquet**, un pipeline de **NLP Avancé (Reconnaissance d'Entités Nommées GLiNER & Analyse de sentiment)**, un **agent conversationnel Gwenflow**, et une interface **Streamlit**.
+Projet réalisé dans le cadre du **Master 2 — NLP & IA Générative**.
 
----
+## Objectif du projet
 
-## 🛠 Stack Technique
-- **Gestionnaire d'environnement & paquets** : [`uv`](https://github.com/astral-sh/uv)
-- **Langage** : Python 3.12+
-- **Moteur de données & Stockage** : `DuckDB` + Fichiers `Parquet` partitionnés au format Hive (`year=YYYY/month=MM/`)
-- **Traitement de flux** : `Polars` & `Requests`
-- **Traitement NLP** : 
-  - Scraping avec cache disque (`trafilatura`)
-  - Reconnaissance d'Entités Nommées Zero-Shot par Deep Learning (`GLiNER` : détection contextuelle des entreprises, institutions, personnes et lieux sans listes en dur)
-  - Analyse de tonalité & polarité (`TextBlob`)
-- **Orchestration Agentique** : `Gwenflow` avec `ChatGemini` (`gemini-3.5-flash-lite`)
-- **Interface Utilisateur** : `Streamlit`
+Chaque jour, la base ouverte **GDELT 2.0** (*Global Database of Events, Language, and Tone*) recense des centaines de milliers d'événements issus de la presse mondiale. Exploiter directement ce flux est complexe : un même article génère plusieurs lignes (triplets *Acteur 1 → Action → Acteur 2*) et les faits divers locaux noient souvent les grandes crises internationales.
+
+L'objectif de ce projet est de construire une chaîne complète et autonome permettant de :
+1. **Collecter et filtrer** les événements géopolitiques des **7 derniers jours** ;
+2. **Identifier les 5 crises majeures** de la semaine sans doublons ni bruit ;
+3. **Enrichir** ces événements par analyse NLP (extraction du texte, entités nommées, tonalité) ;
+4. **Rédiger un mémo géopolitique hebdomadaire** de qualité permettant d'obtenir régulièrement une information sur la situation géopolitique internationale aux utilisateurs ;
+5. **Interroger les données en langage naturel** via un agent conversationnel intégré à une interface Streamlit.
 
 ---
 
-## 📁 Architecture du Projet
+
+
+## Les grandes étapes du projet
+
+### 1. Ingestion et stockage des données
+- **Téléchargement incrémental** (`src/projet_gdelt/ingestion/downloader.py`) : les archives quotidiennes GDELT sont lues en mémoire avec **Polars**, filtrées dès l'entrée (`NumMentions >= 5`) pour éliminer le bruit, puis sauvegardées au format **Parquet** partitionné par année et par mois (`data/parquet/year=YYYY/month=MM/`).
+- **Indexation analytique** (`src/projet_gdelt/database/duckdb_manager.py`) : une base **DuckDB** expose une vue SQL unifiée (`events`) directement sur les fichiers Parquet.
+
+### 2. Sélection des 5 événements majeurs de la semaine
+- Le module `src/projet_gdelt/analysis/impact_scorer.py` isole les sujets réellement marquants des **7 derniers jours**.
+- Il combine un score d'impact basé sur le volume de mentions et de sources, un filtrage des faits divers/divertissements, une valorisation des grands médias internationaux (Reuters, AP, BBC, Le Monde, Al Jazeera…) et un dédoublonnage par sujet afin d'obtenir **5 dossiers distincts et récents**.
+
+### 3. Enrichissement NLP (Scraping, NER & Sentiment)
+- **Extraction d'articles** (`src/projet_gdelt/nlp/scraper.py`) : récupération du texte intégral des articles sources via **trafilatura**, avec mise en cache locale (MD5) pour éviter les requêtes redondantes.
+- **Reconnaissance d'entités nommées** (`src/projet_gdelt/nlp/analyzer.py`) : utilisation de **GLiNER** (`urchade/gliner_small-v2.1`, modèle *zero-shot*) pour distinguer automatiquement les **entreprises privées** des **institutions publiques**, ainsi que les dirigeants et zones géographiques — avec repli automatique sur **spaCy** si besoin.
+- **Analyse de tonalité** : **TextBlob** évalue la polarité et la subjectivité des articles, qui sont ensuite converties en **descriptions qualitatives naturelles** (aucun score technique brut n'est affiché dans le rapport final).
+
+### 4. Orchestration agentique et génération du rapport
+- **Rédaction et validation du mémo hebdomadaire** (`src/projet_gdelt/analysis/report_generator.py`) : un premier agent **Gwenflow** rédige le rapport en Markdown (`data/reports/weekly_report_latest.md`) en tentant d'abord **Gemini Hydrogen** (`gemini-4-hydrogen`), puis en basculant automatiquement sur **Gemini Flash Lite** (`gemini-3.5-flash-lite`) en cas d'erreur API. Un second agent **valideur** (`gemini-3.5-flash-lite`) relit ensuite le brouillon pour corriger d'éventuels codes pays GDELT hors-contexte ou phrases issues d'un mauvais regroupement.
+- **Agent conversationnel** (`src/projet_gdelt/agents/`) : un second agent Gwenflow dispose d'outils dédiés (`search_geopolitical_history` en SQL sur DuckDB et `get_latest_weekly_report_summary`) pour répondre à des questions ciblées sur un pays ou une période.
+
+### 5. Restitution et interface utilisateur
+- **Application web Streamlit** (`app.py`) : permet de consulter et télécharger le dernier mémo hebdomadaire, de suivre l'état de la base DuckDB, de relancer la génération d'un rapport et de discuter en direct avec l'agent géopolitique.
+- **Scripts** : `download.py`, `report.py`, `agent.py` et `reset.py` permettent de piloter chaque étape en ligne de commande.
+
+---
+
+## Structure du projet
 
 ```text
 Projet_GDELT/
+├── app.py                     # Interface web Streamlit (rapport + chat agent)
+├── download.py                # Synchronisation des 7 derniers jours GDELT
+├── report.py                  # Génération du mémo hebdomadaire
+├── agent.py                   # Interface CLI pour l'agent conversationnel
+├── reset.py                   # Réinitialisation du dossier data/
+├── presentation.html          # Support de présentation HTML autonome
+├── .env.example               # Modèle de configuration de la clé API
 ├── data/
-│   ├── geopolitics.duckdb          # Base analytique DuckDB
-│   ├── parquet/                    # Partitionnement Hive (year=YYYY/month=MM/)
-│   ├── reports/                    # Mémos géopolitiques hebdomadaires générés
-│   └── cache/articles/             # Cache des articles scrapés
-├── src/
-│   └── projet_gdelt/
-│       ├── config.py               # Paramètres globaux, seuils & modèle LLM
-│       ├── ingestion/
-│       │   ├── schema.py           # Schéma officiel GDELT (58 et 61 colonnes)
-│       │   └── downloader.py       # Téléchargement streaming, filtrage & Parquet
-│       ├── database/
-│       │   └── duckdb_manager.py   # Connexion DuckDB & vues analytiques
-│       ├── nlp/
-│       │   ├── scraper.py          # Scraping propre avec mise en cache
-│       │   └── analyzer.py         # Pipeline NLP (GLiNER + TextBlob)
-│       ├── analysis/
-│       │   ├── impact_scorer.py    # Formule logarithmique de score d'impact & Top 5
-│       │   └── report_generator.py # Agent Gwenflow pour rédaction du mémo
-│       └── agents/
-│           ├── tools.py            # Outils DuckDB / historique pour Gwenflow
-│           └── agent.py            # Factory de l'Agent conversationnel
-├── download.py                     # 📥 Téléchargement et synchronisation hebdo
-├── report.py                       # 📄 Génération du rapport géopolitique (Gwenflow)
-├── agent.py                        # 💬 Chat interactif en ligne de commande (Gwenflow)
-├── app.py                          # 🖥️ Interface Web complète Streamlit
-├── reset.py                        # 🧹 Remise à zéro de la base de données
-├── pyproject.toml
-└── README.md
+│   ├── geopolitics.duckdb     # Base DuckDB (vue sur les fichiers Parquet)
+│   ├── parquet/               # Archives GDELT filtrées et partitionnées
+│   └── reports/               # Rapports Markdown générés (weekly_report_latest.md)
+└── src/projet_gdelt/
+    ├── config.py              # Paramètres globaux et modèles LLM
+    ├── ingestion/             # Téléchargement GDELT et schéma de colonnes
+    ├── database/              # Gestionnaire DuckDB
+    ├── analysis/              # Scoring d'impact et génération de rapport
+    ├── nlp/                   # Scraping trafilatura, GLiNER et TextBlob
+    └── agents/                # Agent Gwenflow et outils SQL
 ```
 
 ---
 
-## 🚀 Démarrage Rapide
+## Installation et utilisation
 
-### 1. Installation de l'environnement
+### Prérequis
+- Python 3.12+ et [uv]
+- Une clé API Google Gemini
+
+### Mise en place
+
 ```bash
+# 1. Installer les dépendances
 uv sync
-```
-*(Assurez-vous que votre clé `GEMINI_API_KEY` est présente dans le fichier `.env`)*
 
-### 2. Téléchargement des 7 derniers jours (GDELT)
-Pour synchroniser automatiquement la base DuckDB avec les 7 derniers jours :
+# 2. Configurer la clé API Gemini
+cp .env.example .env
+# Renseigner GEMINI_API_KEY dans le fichier .env
+```
+
+### Commandes principales
+
 ```bash
+# Mettre à jour les données GDELT (7 derniers jours)
 uv run download.py
-```
-*(Filtre par défaut : événements avec $\ge 5$ mentions. Idempotence garantie : les jours déjà téléchargés sont ignorés).*
 
-### 3. Génération du Rapport Hebdomadaire (Gwenflow & Gemini)
-Pour analyser le Top 5 des crises mondiales et générer le mémo géopolitique stratégique :
-```bash
+# Générer le rapport géopolitique hebdomadaire (Top 5)
 uv run report.py
-```
-Le rapport Markdown est automatiquement rédigé par l'agent Gwenflow et enregistré dans `data/reports/weekly_report_latest.md`.
 
-### 4. Chat avec l'Agent en Ligne de Commande (CLI)
-Pour interroger interactivement l'agent Gwenflow avec tool-calling sur DuckDB :
-```bash
-uv run agent.py
-```
-Ou poser une question directe :
-```bash
-uv run agent.py "Quels sont les événements récents impliquant l'Ukraine ?"
-```
-
-### 5. Lancement de l'Interface Web (Streamlit)
-Pour ouvrir le tableau de bord complet avec le visualiseur de rapport et le chat interactif :
-```bash
+# Lancer l'interface Streamlit
 uv run streamlit run app.py
-```
 
-### 6. Remise à zéro de la base
-Pour purger la base DuckDB et les fichiers Parquet :
-```bash
-uv run reset.py
+# Ou utiliser l'agent conversationnel en ligne de commande
+uv run agent.py
 ```

@@ -17,5 +17,8 @@ DEFAULT_DAYS_HISTORY = 7  # Fenêtre temporelle par défaut (7 derniers jours po
 REQUEST_TIMEOUT = 60      # Timeout en secondes
 USER_AGENT = "GDELT-Geopolitics-Agent/1.0 (Academic Research; NLP Master 2)"
 
-# Modèle LLM Gwenflow par défaut
-DEFAULT_LLM_MODEL = "gemini-3.5-flash-lite"
+# Modèles LLM Gwenflow
+PRIMARY_LLM_MODEL = "gemini-4-hydrogen"       # Modèle primaire à fort raisonnement (Gemini Hydrogen)
+FALLBACK_LLM_MODEL = "gemini-3.5-flash-lite"  # Modèle de repli rapide
+VALIDATOR_LLM_MODEL = FALLBACK_LLM_MODEL      # Agent valideur de cohérence (rapide et léger)
+DEFAULT_LLM_MODEL = FALLBACK_LLM_MODEL        # Rétrocompatibilité

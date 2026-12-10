@@ -8,7 +8,12 @@ sys.path.insert(0, str(root_dir / "src"))
 import streamlit as st
 from projet_gdelt.analysis.report_generator import generate_weekly_report
 from projet_gdelt.agents.agent import create_geopolitical_agent
-from projet_gdelt.config import DATA_DIR, DEFAULT_LLM_MODEL
+from projet_gdelt.config import (
+    DATA_DIR,
+    DEFAULT_LLM_MODEL,
+    FALLBACK_LLM_MODEL,
+    PRIMARY_LLM_MODEL,
+)
 from projet_gdelt.database.duckdb_manager import GeopoliticsDatabase
 
 # Configuration de la page Streamlit
@@ -32,7 +37,7 @@ def load_latest_report() -> str:
 # Initialisation de la base de données
 @st.cache_resource
 def get_db():
-    return GeopoliticsDatabase()
+    return GeopoliticsDatabase(read_only=True)
 
 
 db = get_db()
@@ -40,7 +45,8 @@ db = get_db()
 # Barre latérale (Sidebar)
 with st.sidebar:
     st.title("⚙️ Paramètres & Données")
-    st.markdown(f"**Modèle LLM :** `{DEFAULT_LLM_MODEL}`")
+    st.markdown(f"**Modèle Rapport :** `{PRIMARY_LLM_MODEL}`\n*(Repli : `{FALLBACK_LLM_MODEL}`)*")
+    st.markdown(f"**Modèle Chat :** `{DEFAULT_LLM_MODEL}`")
 
     # Métriques de la base
     try:

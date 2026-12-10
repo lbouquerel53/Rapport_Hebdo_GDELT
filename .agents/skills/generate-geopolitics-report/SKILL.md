@@ -35,7 +35,7 @@ uv run report.py
 Cette commande effectue automatiquement :
 1. L'extraction du Top 5 des crises mondiales (score d'impact logarithmique dédoublonné).
 2. Le scraping et le traitement NLP (entités et entreprises privées extraites par **GLiNER**, climat médiatique qualifié).
-3. La rédaction du mémo de niveau diplomatique par l'agent **Gwenflow** avec le modèle **Gemini 3.5 Flash Lite**.
+3. La rédaction du mémo de niveau diplomatique par l'agent **Gwenflow** avec le modèle **Gemini 4 Hydrogen** (avec bascule automatique vers **Gemini 3.5 Flash Lite** en cas d'indisponibilité).
 4. La sauvegarde dans `data/reports/weekly_report_latest.md`.
 
 ### Étape 3 : Restitution à l'utilisateur

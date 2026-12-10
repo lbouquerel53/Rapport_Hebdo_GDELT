@@ -57,11 +57,10 @@ def main():
 
     # 2. Rafraîchissement de la base DuckDB
     console.print("[bold cyan][INFO] Mise a jour de la base de donnees DuckDB...[/bold cyan]")
-    db = GeopoliticsDatabase()
-    db.refresh_views()
-
-    total_events = db.count_events()
-    min_date, max_date = db.get_date_range()
+    with GeopoliticsDatabase(read_only=False) as db:
+        db.refresh_views()
+        total_events = db.count_events()
+        min_date, max_date = db.get_date_range()
 
     console.print(f"[bold green]✨ Base a jour ! Total evenements indexes : {total_events:,}[/bold green]")
     if min_date and max_date:

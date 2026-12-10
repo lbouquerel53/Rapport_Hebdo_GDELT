@@ -1,7 +1,7 @@
 [project]
 name = "projet-gdelt"
 version = "0.1.0"
-description = "Add your description here"
+description = "Plateforme d'analyse géopolitique mondiale combinant GDELT 2.0, DuckDB/Polars, GLiNER (Zero-Shot NER) et agents Gwenflow/Gemini."
 readme = "README.md"
 authors = [
     { name = "lbouquerel53", email = "luigi.bouquerel@gmail.com" }

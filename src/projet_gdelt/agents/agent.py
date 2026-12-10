@@ -1,5 +1,4 @@
 import os
-import sys
 from dotenv import load_dotenv
 from gwenflow import Agent
 from gwenflow.llms import ChatGemini
@@ -35,7 +34,8 @@ def create_geopolitical_agent(model_name: str = DEFAULT_LLM_MODEL) -> Agent:
         "'l'analyse des articles concernant cette actualité indique une vive inquiétude et un climat de fortes tensions', "
         "'la presse internationale met en avant une excellente nouvelle et un apaisement diplomatique', "
         "'l'événement bénéficie d'un retentissement médiatique mondial massif'). "
-        "Rédige tes réponses de manière fluide, claire et élégante en français."
+        "Rédige tes réponses de manière fluide, claire et élégante en français. "
+        "Lorsque tu cites des événements qui datent d'il y a plus d'une semaine précise la date de l'événement pour que l'utilisateur ne soit pas perdu."
     )
 
     tools = get_agent_tools()

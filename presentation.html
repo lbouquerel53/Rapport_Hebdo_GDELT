@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projet GDELT — Veille géopolitique &amp; NLP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #131311;
+      --surface: #1b1a18;
+      --surface-2: #23221f;
+      --border: rgba(244, 241, 234, 0.09);
+      --border-strong: rgba(244, 241, 234, 0.18);
+      --text: #f3f0e8;
+      --text-secondary: #a8a398;
+      --text-muted: #6e6a62;
+      --accent: #d97757;          /* Warm terracotta / editorial coral */
+      --accent-soft: rgba(217, 119, 87, 0.14);
+      --accent-border: rgba(217, 119, 87, 0.4);
+      --sage: #7ea88b;
+      --sage-soft: rgba(126, 168, 139, 0.14);
+      --slate: #89a7c2;
+      --slate-soft: rgba(137, 167, 194, 0.14);
+      --amber: #d4a359;
+      --amber-soft: rgba(212, 163, 89, 0.14);
+      --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Subtle warm ambient light — no harsh neon */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 65% 55% at 85% 15%, rgba(217, 119, 87, 0.065), transparent 65%),
+        radial-gradient(ellipse 50% 45% at 10% 90%, rgba(137, 167, 194, 0.045), transparent 60%);
+    }
+
+    /* Deck & Slides */
+    .deck {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 56px 84px 86px 84px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.45s;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    /* Smooth staggered reveal for children inside active slide */
+    .slide .reveal {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .slide.active .reveal.d1 { transition-delay: 0.06s; }
+    .slide.active .reveal.d2 { transition-delay: 0.14s; }
+    .slide.active .reveal.d3 { transition-delay: 0.22s; }
+    .slide.active .reveal.d4 { transition-delay: 0.30s; }
+
+    /* Top slide header */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .slide-top .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slide-top .section-num {
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    /* Typography */
+    .serif {
+      font-family: var(--font-serif);
+      font-weight: 400;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(54px, 6.4vw, 88px);
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(36px, 4.2vw, 56px);
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      max-width: 920px;
+    }
+
+    h2 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    h3 {
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .lead {
+      font-size: clamp(17px, 1.55vw, 21px);
+      line-height: 1.55;
+      color: var(--text-secondary);
+      font-weight: 300;
+      max-width: 660px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .hairline {
+      height: 1px;
+      background: var(--border);
+      width: 100%;
+    }
+
+    /* ==================== SLIDE 1 : COVER ==================== */
+    .cover-wrap {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .cover-meta span.sep {
+      color: rgba(244, 241, 234, 0.22);
+    }
+
+    .globe-art {
+      width: 100%;
+      max-width: 340px;
+      margin-left: auto;
+      opacity: 0.85;
+    }
+
+    /* ==================== SLIDE 2 : METRICS STRIP ==================== */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 44px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat-item {
+      padding: 32px 28px 32px 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stat-item:not(:first-child) {
+      padding-left: 32px;
+    }
+
+    .stat-item:last-child {
+      border-right: none;
+    }
+
+    .stat-num {
+      font-family: var(--font-serif);
+      font-size: clamp(44px, 4.8vw, 66px);
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .stat-num.accent {
+      color: var(--accent);
+    }
+
+    .stat-desc {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    .quiet-note {
+      margin-top: 28px;
+      font-size: 15px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .quiet-note::before {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* ==================== SLIDE 3 : EDITORIAL PIPELINE ==================== */
+    .flow-track {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+      margin-top: 46px;
+      position: relative;
+    }
+
+    .flow-track::before {
+      content: "";
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--accent), var(--border-strong) 85%, transparent);
+      z-index: 0;
+    }
+
+    .flow-node {
+      position: relative;
+      z-index: 1;
+      padding-right: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .flow-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .flow-node:first-child .flow-dot,
+    .flow-node:last-child .flow-dot {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #1d1613;
+    }
+
+    .flow-title {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .flow-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    .flow-stack {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ==================== SLIDE 4 : SPLIT EDITORIAL ==================== */
+    .split-editorial {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 36px;
+      border-top: 1px solid var(--border);
+    }
+
+    .split-col {
+      padding: 32px 40px 12px 0;
+    }
+
+    .split-col:last-child {
+      padding: 32px 0 12px 44px;
+      border-left: 1px solid var(--border);
+    }
+
+    .col-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .col-kicker.accent {
+      color: var(--accent);
+    }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .clean-list li {
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    .clean-list li strong {
+      color: var(--text);
+      font-weight: 500;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* ==================== SLIDE 5 : NLP SHOWCASE ==================== */
+    .nlp-quote-box {
+      margin: 34px 0 32px 0;
+      padding: 30px 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px 12px 12px 4px;
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 2.5vw, 33px);
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 1px 9px 2px 9px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.72em;
+      font-weight: 500;
+      vertical-align: 2px;
+      margin: 0 2px;
+    }
+
+    .tag small {
+      font-family: var(--font-mono);
+      font-size: 0.68em;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .tag-company { background: var(--accent-soft); border: 1px solid var(--accent-border); color: #f2b49e; }
+    .tag-org     { background: var(--slate-soft); border: 1px solid rgba(137, 167, 194, 0.35); color: #c4d7e8; }
+    .tag-person  { background: var(--amber-soft); border: 1px solid rgba(212, 163, 89, 0.35); color: #ebd0a3; }
+    .tag-loc     { background: var(--sage-soft); border: 1px solid rgba(126, 168, 139, 0.35); color: #b9d7c2; }
+
+    .nlp-points {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+    }
+
+    .nlp-points p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    /* ==================== SLIDE 6 : AGENTS & FALLBACK ==================== */
+    .agents-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      margin-top: 32px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .model-step {
+      padding: 15px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .model-step.primary {
+      border-color: var(--accent-border);
+      background: rgba(217, 119, 87, 0.06);
+    }
+
+    .model-name {
+      font-size: 15.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .model-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .pill.accent {
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .connector {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-left: 14px;
+    }
+
+    .connector::before {
+      content: "↓";
+      color: var(--accent);
+      font-size: 14px;
+    }
+
+    .chat-sim {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .chat-user {
+      align-self: flex-end;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 12px 12px 2px 12px;
+      color: var(--text);
+      max-width: 90%;
+    }
+
+    .chat-tool {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      padding: 8px 12px;
+      border-left: 2px solid var(--accent);
+      background: rgba(217, 119, 87, 0.06);
+      border-radius: 0 6px 6px 0;
+    }
+
+    .chat-bot {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 12px 12px 12px 2px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      font-weight: 300;
+    }
+
+    /* ==================== SLIDE 7 : LIVE DEMO ==================== */
+    .demo-layout {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 48px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .cmd-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 26px 0;
+      padding: 12px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .cmd-pill .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 0 4px rgba(126, 168, 139, 0.18);
+    }
+
+    .demo-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .demo-steps li {
+      display: flex;
+      gap: 14px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      font-weight: 300;
+    }
+
+    .demo-steps .s-idx {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      padding-top: 3px;
+    }
+
+    .brief-sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 28px;
+    }
+
+    .brief-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brief-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      color: var(--text);
+    }
+
+    .brief-date {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+    }
+
+    .brief-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .brief-row {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 8px;
+      font-size: 14.2px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(244, 241, 234, 0.05);
+    }
+
+    .brief-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .brief-row .idx {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 2px;
+    }
+
+    .brief-row strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ==================== SLIDE 8 : CONCLUSION ==================== */
+    .outro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      margin: 40px 0 46px 0;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+
+    .outro-col h3 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 24px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .outro-col p {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    .thanks-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .thanks-line .big-thanks {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      color: var(--text);
+    }
+
+    .thanks-line .big-thanks em {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    /* ==================== MINIMAL FOOTER & CONTROLS ==================== */
+    .progress-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(244, 241, 234, 0.06);
+      z-index: 30;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: var(--accent);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hud {
+      position: fixed;
+      bottom: 20px;
+      left: 84px;
+      right: 84px;
+      max-width: 1152px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-left {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .hud-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .hud-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 0 8px;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes {
+      position: fixed;
+      right: 36px;
+      bottom: 62px;
+      width: min(440px, calc(100vw - 48px));
+      background: #1c1b18;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 18px 20px;
+      z-index: 40;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .notes.open {
+      display: block;
+    }
+
+    .notes-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .notes-body {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    /* Print / PDF */
+    @media print {
+      @page { size: 16in 9in; margin: 0; }
+      html, body {
+        overflow: visible;
+        background: #131311 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .hud, .progress-bar, .notes { display: none !important; }
+      .deck { width: auto; height: auto; }
+      .slide {
+        position: relative;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        width: 16in;
+        height: 9in;
+        max-width: none;
+        page-break-after: always;
+        break-after: page;
+        padding: 60px 88px;
+      }
+      .slide .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <main class="deck">
+
+    <!-- ==================== SLIDE 1 : COVER ==================== -->
+    <section class="slide active" data-notes="0:00 — 0:30 | Bonjour à tous. Je vais vous présenter mon projet autour de GDELT 2.0. L'idée est simple : récupérer les données d'actualité des 7 derniers jours, faire le tri pour ressortir les 5 sujets les plus importants de la semaine, et pouvoir poser des questions dessus dans Streamlit.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">M2</span> Projet NLP &amp; IA Générative</span>
+        <span>Décembre 2026</span>
+      </div>
+
+      <div class="body">
+        <div class="cover-wrap">
+          <div>
+            <h1 class="reveal d1">Veille géopolitique<br />avec <em>GDELT</em></h1>
+            <p class="lead reveal d2" style="margin-top: 26px;">
+              Récupérer les événements mondiaux des 7 derniers jours, filtrer le bruit, résumer les 5 sujets majeurs et interroger la base dans un chat.
+            </p>
+            <div class="cover-meta reveal d3" style="margin-top: 42px;">
+              <span>GDELT 2.0</span><span class="sep">·</span>
+              <span>Polars &amp; DuckDB</span><span class="sep">·</span>
+              <span>GLiNER</span><span class="sep">·</span>
+              <span>Gwenflow</span><span class="sep">·</span>
+              <span>Streamlit</span>
+            </div>
+          </div>
+
+          <!-- Minimal cartographic meridians SVG -->
+          <div class="globe-art reveal d3" aria-hidden="true">
+            <svg viewBox="0 0 320 320" fill="none">
+              <circle cx="160" cy="160" r="136" stroke="rgba(243,240,232,0.14)" stroke-width="1" />
+              <ellipse cx="160" cy="160" rx="84" ry="136" stroke="rgba(243,240,232,0.09)" stroke-width="1" />
+              <ellipse cx="160" cy="160" rx="34" ry="136" stroke="rgba(243,240,232,0.07)" stroke-width="1" />
+              <ellipse cx="160" cy="160" rx="136" ry="52" stroke="rgba(243,240,232,0.09)" stroke-width="1" />
+              <ellipse cx="160" cy="160" rx="136" ry="102" stroke="rgba(243,240,232,0.06)" stroke-width="1" />
+              <line x1="24" y1="160" x2="296" y2="160" stroke="rgba(243,240,232,0.1)" stroke-width="1" />
+              <line x1="160" y1="24" x2="160" y2="296" stroke="rgba(243,240,232,0.1)" stroke-width="1" />
+              <!-- Subtle focus points -->
+              <circle cx="218" cy="118" r="4" fill="#d97757" />
+              <circle cx="218" cy="118" r="11" stroke="#d97757" stroke-opacity="0.35" />
+              <circle cx="114" cy="134" r="3" fill="#f3f0e8" fill-opacity="0.7" />
+              <circle cx="186" cy="198" r="3" fill="#7ea88b" />
+              <path d="M114 134 Q165 92 218 118" stroke="#d97757" stroke-opacity="0.45" stroke-dasharray="3 4" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 2 : LE CONSTAT ==================== -->
+    <section class="slide" data-notes="0:30 — 1:15 | Pourquoi faire ça ? GDELT est une base ouverte super riche, mais brute elle est dure à lire : un seul article crée presque 3 lignes, et les faits divers passent souvent devant les vrais sujets d'actualité. Le but du projet est donc de filtrer tout ça pour sortir 5 sujets propres sur les 7 derniers jours.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">01</span> Contexte</span>
+        <span>Le problème avec GDELT brut</span>
+      </div>
+
+      <div class="body">
+        <h2 class="reveal d1">GDELT, c'est beaucoup de données…<br />et beaucoup de <em>bruit</em>.</h2>
+
+        <div class="stat-strip reveal d2">
+          <div class="stat-item">
+            <div class="stat-num">2,83</div>
+            <div class="stat-desc">lignes générées en moyenne par un seul article de presse (triplets <em>Acteur 1 → Action → Acteur 2</em>).</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num accent">7 jours</div>
+            <div class="stat-desc">la période sur laquelle on se concentre pour coller à l'actualité récente de la semaine.</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num">Top 5</div>
+            <div class="stat-desc">le nombre de sujets distincts à ressortir, sans doublons et sans faits divers locaux.</div>
+          </div>
+        </div>
+
+        <p class="quiet-note reveal d3">
+          L'objectif : automatiser le tri, la lecture des articles et la rédaction d'un résumé hebdomadaire.
+        </p>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 3 : ARCHITECTURE ==================== -->
+    <section class="slide" data-notes="1:15 — 2:10 | Voici comment le projet est découpé en 5 étapes : on télécharge et on nettoie avec Polars en Parquet, on interroge avec DuckDB, on sélectionne les 5 sujets et on scrape les articles avec trafilatura, on passe un peu de NLP avec GLiNER et TextBlob, puis Gwenflow rédige le rapport et alimente Streamlit.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">02</span> Fonctionnement</span>
+        <span>Les 5 étapes du projet</span>
+      </div>
+
+      <div class="body">
+        <h2 class="reveal d1">Comment ça <em>fonctionne</em>, de A à Z.</h2>
+
+        <div class="flow-track reveal d2">
+          <div class="flow-node">
+            <div class="flow-dot">01</div>
+            <div class="flow-title">Télécharger</div>
+            <p class="flow-text">Lecture des archives GDELT du jour et filtre <code>NumMentions ≥ 5</code>.</p>
+            <div class="flow-stack">Polars · Parquet</div>
+          </div>
+
+          <div class="flow-node">
+            <div class="flow-dot">02</div>
+            <div class="flow-title">Stocker</div>
+            <p class="flow-text">Requêtes SQL locales directement sur les fichiers Parquet.</p>
+            <div class="flow-stack">DuckDB</div>
+          </div>
+
+          <div class="flow-node">
+            <div class="flow-dot">03</div>
+            <div class="flow-title">Trier &amp; lire</div>
+            <p class="flow-text">Score d'impact, anti-bruit, dédoublonnage et extraction du texte.</p>
+            <div class="flow-stack">impact_scorer · trafilatura</div>
+          </div>
+
+          <div class="flow-node">
+            <div class="flow-dot">04</div>
+            <div class="flow-title">Analyser</div>
+            <p class="flow-text">Extraction des acteurs (entreprises, États, lieux) et tonalité.</p>
+            <div class="flow-stack">GLiNER · TextBlob</div>
+          </div>
+
+          <div class="flow-node">
+            <div class="flow-dot">05</div>
+            <div class="flow-title">Afficher</div>
+            <p class="flow-text">Rédaction du rapport hebdo et chat connecté à la base SQL.</p>
+            <div class="flow-stack">Gwenflow · Streamlit</div>
+          </div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 4 : DATA & SCORING ==================== -->
+    <section class="slide" data-notes="2:10 — 2:55 | C'est la partie sur laquelle j'ai le plus ajusté le code : au début, le rapport remontait de vieux événements ou des faits divers. J'ai donc revu la synchro des 7 jours et ajouté des règles de scoring et de dédoublonnage.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">03</span> Données &amp; Tri</span>
+        <span>DuckDB · impact_scorer.py</span>
+      </div>
+
+      <div class="body">
+        <h2 class="reveal d1">Comment garder les <em>bons</em> événements ?</h2>
+
+        <div class="split-editorial reveal d2">
+          <div class="split-col">
+            <div class="col-kicker">Ce qui posait problème au début</div>
+            <ul class="clean-list">
+              <li>
+                <strong>Des événements trop vieux</strong>
+                La base locale n'était pas toujours à jour, ou des articles rappelaient d'anciens faits.
+              </li>
+              <li>
+                <strong>Des faits divers dans le Top 5</strong>
+                Des articles people ou locaux faisaient parfois plus de volume qu'un sujet géopolitique.
+              </li>
+              <li>
+                <strong>Des sujets en double</strong>
+                Le même événement apparaissait plusieurs fois via différents articles.
+              </li>
+            </ul>
+          </div>
+
+          <div class="split-col">
+            <div class="col-kicker accent">Ce que j'ai mis en place</div>
+            <ul class="clean-list">
+              <li>
+                <strong>Synchro automatique sur 7 jours</strong>
+                Téléchargement incrémental en Parquet partitionné, relu directement par DuckDB.
+              </li>
+              <li>
+                <strong>Filtre anti-bruit + sources fiables</strong>
+                Mise en avant des grands médias (Reuters, AP, BBC, Le Monde, Al Jazeera…) et des acteurs étatiques.
+              </li>
+              <li>
+                <strong>Regroupement par sujet</strong>
+                Dédoublonnage des URLs pour obtenir 5 actualités vraiment différentes.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 5 : NLP (GLiNER) ==================== -->
+    <section class="slide" data-notes="2:55 — 3:40 | Une fois qu'on a les 5 sujets, trafilatura récupère le vrai texte des articles. Ensuite GLiNER extrait les entités : son gros avantage, c'est qu'il sépare les entreprises privées des institutions publiques sans liste écrite en dur. TextBlob donne la tonalité, qu'on traduit en phrases simples.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">04</span> Partie NLP</span>
+        <span>trafilatura · GLiNER · TextBlob</span>
+      </div>
+
+      <div class="body">
+        <h2 class="reveal d1">Enrichir les articles grâce au <em>NLP</em>.</h2>
+
+        <div class="nlp-quote-box reveal d2">
+          « Auditionné devant le
+          <span class="tag tag-org">Sénat américain <small>institution</small></span> à
+          <span class="tag tag-loc">Washington <small>lieu</small></span>,
+          <span class="tag tag-person">Jensen Huang <small>personne</small></span>, PDG de
+          <span class="tag tag-company">NVIDIA <small>entreprise</small></span>,
+          défend sa stratégie face à la
+          <span class="tag tag-loc">Chine <small>lieu</small></span>. »
+        </div>
+
+        <div class="nlp-points reveal d3">
+          <div>
+            <h3>GLiNER en zero-shot (<code>gliner_small-v2.1</code>)</h3>
+            <p>
+              Un petit modèle (~150 Mo sur CPU) qui distingue directement les entreprises privées des gouvernements, sans liste figée. C'est ce qui alimente la partie <em>Focus Économique</em> du rapport (avec <code>spaCy</code> en secours).
+            </p>
+          </div>
+          <div>
+            <h3>Tonalité traduite en texte simple</h3>
+            <p>
+              <code>TextBlob</code> calcule la polarité et la subjectivité des articles, mais au lieu d'afficher des scores bruts, on les convertit en formulations naturelles pour que le rapport reste agréable à lire.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 6 : AGENTS & FALLBACK ==================== -->
+    <section class="slide" data-notes="3:40 — 4:25 | Pour la partie IA générative, j'ai utilisé Gwenflow avec trois rôles d'agents. Un rédacteur qui essaie d'abord Gemini Hydrogen et bascule sur Flash Lite si l'API bloque ; un petit agent valideur sur Flash Lite qui relit le brouillon pour nettoyer les codes pays ou phrases hors-sujet venus du clustering GDELT ; et un agent de chat connecté à DuckDB en SQL.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">05</span> Agents IA</span>
+        <span>Gwenflow · Gemini</span>
+      </div>
+
+      <div class="body">
+        <h2 class="reveal d1">Des agents Gwenflow : <em>rédaction</em>, <em>validation</em> et <em>chat</em>.</h2>
+
+        <div class="agents-grid reveal d2">
+          <!-- Left: Dual LLM Fallback + Validator -->
+          <div class="panel">
+            <h3>Rédaction + relecture automatique</h3>
+            <div class="model-step primary">
+              <div>
+                <div class="model-name">Gemini Hydrogen</div>
+                <div class="model-sub"><code>gemini-4-hydrogen</code> · Rédaction principale (repli : Flash Lite)</div>
+              </div>
+              <span class="pill accent">Rédacteur</span>
+            </div>
+
+            <div class="connector">Puis contrôle de cohérence avant sauvegarde</div>
+
+            <div class="model-step">
+              <div>
+                <div class="model-name">Gemini Flash Lite</div>
+                <div class="model-sub"><code>gemini-3.5-flash-lite</code> · Corrige codes pays &amp; phrases hors-sujet</div>
+              </div>
+              <span class="pill">Valideur</span>
+            </div>
+          </div>
+
+          <!-- Right: Tool Calling Chat -->
+          <div class="panel">
+            <h3>Chat avec accès à la base DuckDB</h3>
+            <div class="chat-sim">
+              <div class="chat-user">
+                Quels sont les événements majeurs impliquant la Russie cette semaine ?
+              </div>
+              <div class="chat-tool">
+                → search_geopolitical_history(country_code="RUS")
+              </div>
+              <div class="chat-bot">
+                L'agent lance une requête SQL sur DuckDB, récupère les événements et les statistiques, puis formule sa réponse à partir de ces données.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 7 : LIVE DEMO ==================== -->
+    <section class="slide" data-notes="4:25 — 6:00 | Je passe sur Streamlit pour vous montrer à quoi ça ressemble en vrai (Ctrl+Tab). Je vais vous montrer la barre latérale avec les chiffres DuckDB, le rapport généré cette semaine, puis poser une question dans le chat.">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">06</span> Démonstration</span>
+        <span>Streamlit</span>
+      </div>
+
+      <div class="body">
+        <div class="demo-layout">
+          <div class="reveal d1">
+            <h2>Petite <em>démonstration</em>.</h2>
+            <div class="cmd-pill">
+              <span class="live-dot"></span>
+              <span>uv run streamlit run app.py</span>
+            </div>
+
+            <ol class="demo-steps">
+              <li><span class="s-idx">01</span><span><strong>Barre latérale :</strong> nombre d'événements en base et modèles utilisés.</span></li>
+              <li><span class="s-idx">02</span><span><strong>Onglet Rapport :</strong> aperçu du résumé de la semaine et export Markdown.</span></li>
+              <li><span class="s-idx">03</span><span><strong>Onglet Chat :</strong> test d'une question en direct sur la base DuckDB.</span></li>
+            </ol>
+          </div>
+
+          <!-- Real preview of latest report -->
+          <div class="brief-sheet reveal d2">
+            <div class="brief-header">
+              <span class="brief-title">Rapport de la semaine</span>
+              <span class="brief-date">07 DÉC. 2026</span>
+            </div>
+            <div class="brief-list">
+              <div class="brief-row">
+                <span class="idx">01</span>
+                <span><strong>Moyen-Orient · Gaza</strong> — Élimination du commandant du Hamas Nafez Sabih</span>
+              </div>
+              <div class="brief-row">
+                <span class="idx">02</span>
+                <span><strong>États-Unis · Justice</strong> — Refus de la Cour suprême et exécution de l'auteur de Fort Hood</span>
+              </div>
+              <div class="brief-row">
+                <span class="idx">03</span>
+                <span><strong>USA–Chine · Tech</strong> — Audition de Jensen Huang (NVIDIA) devant le Sénat américain</span>
+              </div>
+              <div class="brief-row">
+                <span class="idx">04</span>
+                <span><strong>Ukraine–Russie</strong> — Polémique autour d'un faux appel dénoncé par Paris et Londres</span>
+              </div>
+              <div class="brief-row">
+                <span class="idx">05</span>
+                <span><strong>Russie · Sarov</strong> — Explosion mortelle au centre nucléaire sans fuite radioactive</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- ==================== SLIDE 8 : CONCLUSION ==================== -->
+    <section class="slide" data-notes="6:00 — 6:30 | Pour finir, voilà 3 idées que j'aimerais bien ajouter si je continue le projet : une carte avec les coordonnées GDELT, une exécution automatique chaque semaine, et un peu de RAG sur les articles complets. Merci à tous, si vous avez des questions !">
+      <div class="slide-top">
+        <span class="section-label"><span class="section-num">07</span> Conclusion</span>
+        <span>Et pour la suite ?</span>
+      </div>
+
+      <div class="body">
+        <h2 class="reveal d1">Quelques pistes <em>d'amélioration</em>.</h2>
+
+        <div class="outro-grid reveal d2">
+          <div class="outro-col">
+            <h3>Ajouter une carte</h3>
+            <p>Utiliser les coordonnées géographiques déjà présentes dans GDELT pour placer les événements sur une carte dans Streamlit.</p>
+          </div>
+          <div class="outro-col">
+            <h3>Automatiser chaque semaine</h3>
+            <p>Lancer le téléchargement et la génération automatiquement tous les lundis matin (cron ou GitHub Actions).</p>
+          </div>
+          <div class="outro-col">
+            <h3>Ajouter du RAG</h3>
+            <p>Indexer le texte complet des articles mis en cache pour compléter les requêtes SQL par de la recherche sémantique.</p>
+          </div>
+        </div>
+
+        <div class="thanks-line reveal d3">
+          <div class="big-thanks">Merci de votre <em>écoute</em>.</div>
+          <span style="font-size:15px; color:var(--text-secondary);">Des questions ?</span>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+  </main>
+
+  <!-- Minimal bottom HUD -->
+  <div class="hud">
+    <div class="hud-left">Projet GDELT · M2 NLP &amp; GenAI</div>
+    <div class="hud-right">
+      <button class="hud-btn" id="btnNotes" title="Notes présentateur (N)">Notes</button>
+      <button class="hud-btn" id="btnFs" title="Plein écran (F)">Plein écran</button>
+      <button class="hud-btn" id="btnPrev" title="Précédent (←)">←</button>
+      <span class="hud-counter" id="counter">01 / 08</span>
+      <button class="hud-btn" id="btnNext" title="Suivant (→)">→</button>
+    </div>
+  </div>
+
+  <!-- Hairline progress -->
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+
+  <!-- Speaker Notes -->
+  <aside class="notes" id="notes">
+    <div class="notes-head">
+      <span>Repères oraux</span>
+      <span id="notesIndex">01 / 08</span>
+    </div>
+    <div class="notes-body" id="notesBody"></div>
+  </aside>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const counter = document.getElementById("counter");
+    const progress = document.getElementById("progress");
+    const notesBox = document.getElementById("notes");
+    const notesBody = document.getElementById("notesBody");
+    const notesIndex = document.getElementById("notesIndex");
+
+    let current = 0;
+
+    function goTo(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+
+      const label = `${String(current + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      counter.textContent = label;
+      notesIndex.textContent = label;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+      notesBody.textContent = slides[current].dataset.notes || "";
+    }
+
+    const next = () => goTo(current + 1);
+    const prev = () => goTo(current - 1);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.getElementById("btnNext").addEventListener("click", next);
+    document.getElementById("btnPrev").addEventListener("click", prev);
+    document.getElementById("btnFs").addEventListener("click", toggleFullscreen);
+    document.getElementById("btnNotes").addEventListener("click", () => notesBox.classList.toggle("open"));
+
+    document.addEventListener("keydown", (e) => {
+      if (["ArrowRight", " ", "PageDown"].includes(e.key)) {
+        e.preventDefault();
+        next();
+      } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        prev();
+      } else if (e.key === "Home") {
+        goTo(0);
+      } else if (e.key === "End") {
+        goTo(slides.length - 1);
+      } else if (e.key.toLowerCase() === "f") {
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === "n") {
+        notesBox.classList.toggle("open");
+      }
+    });
+
+    goTo(0);
+  </script>
+</body>
+</html>

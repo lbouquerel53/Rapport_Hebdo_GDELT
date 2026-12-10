@@ -113,7 +113,12 @@ def analyze_sentiment(text: str) -> dict[str, Any]:
     - subjectivity : [0.0 (factuel), 1.0 (éditorial/opinion)]
     """
     if not text:
-        return {"polarity": 0.0, "subjectivity": 0.0, "label": "Neutre"}
+        return {
+            "polarity": 0.0,
+            "subjectivity": 0.0,
+            "label": "Neutre",
+            "narrative": "Le traitement médiatique reste sobre et neutre, centré sur le déroulement factuel des événements.",
+        }
 
     blob = TextBlob(text[:8000])
     polarity = round(blob.sentiment.polarity, 3)

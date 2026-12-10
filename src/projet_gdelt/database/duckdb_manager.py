@@ -10,7 +10,7 @@ from projet_gdelt.config import DB_PATH, PARQUET_DIR
 class GeopoliticsDatabase:
     """Gestionnaire de la base de données DuckDB connectée aux fichiers Parquet GDELT."""
 
-    def __init__(self, db_path: Path = DB_PATH, parquet_dir: Path = PARQUET_DIR, read_only: bool = False):
+    def __init__(self, db_path: Path = DB_PATH, parquet_dir: Path = PARQUET_DIR, read_only: bool = True):
         self.db_path = db_path
         self.parquet_dir = parquet_dir
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -86,4 +86,10 @@ class GeopoliticsDatabase:
     def close(self) -> None:
         """Ferme la connexion DuckDB."""
         self.conn.close()
+
+    def __enter__(self) -> "GeopoliticsDatabase":
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.close()
 

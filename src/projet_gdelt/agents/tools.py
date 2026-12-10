@@ -1,6 +1,4 @@
 import json
-from pathlib import Path
-from typing import Optional
 
 from gwenflow import FunctionTool
 
@@ -26,7 +24,6 @@ def search_geopolitical_history(
         Chaîne JSON résumant les événements, le niveau moyen de tension et les acteurs clés.
     """
     clean_country = country_code.strip().upper()
-    db = GeopoliticsDatabase()
 
     where_clauses = [
         "(Actor1CountryCode = ? OR Actor2CountryCode = ? OR ActionGeo_CountryCode = ?)"
@@ -63,16 +60,6 @@ def search_geopolitical_history(
     LIMIT 15;
     """
 
-    df = db.query_df(query, params)
-
-    if df.empty:
-        return json.dumps({
-            "status": "not_found",
-            "message": f"Aucun événement trouvé pour le pays '{clean_country}' sur la période demandée.",
-            "country_code": clean_country,
-        }, ensure_ascii=False)
-
-    # Statistiques agrégées
     stats_query = f"""
     SELECT 
         COUNT(*) as total_events,
@@ -83,7 +70,19 @@ def search_geopolitical_history(
     FROM events
     WHERE {where_sql};
     """
-    stats_df = db.query_df(stats_query, params)
+
+    with GeopoliticsDatabase(read_only=True) as db:
+        df = db.query_df(query, params)
+
+        if df.empty:
+            return json.dumps({
+                "status": "not_found",
+                "message": f"Aucun événement trouvé pour le pays '{clean_country}' sur la période demandée.",
+                "country_code": clean_country,
+            }, ensure_ascii=False)
+
+        stats_df = db.query_df(stats_query, params)
+
     stats = stats_df.to_dict(orient="records")[0] if not stats_df.empty else {}
 
     results = {

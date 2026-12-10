@@ -4,8 +4,9 @@ from pathlib import Path
 from typing import Optional
 
 import trafilatura
+from trafilatura.settings import use_config
 
-from projet_gdelt.config import DATA_DIR, USER_AGENT
+from projet_gdelt.config import DATA_DIR
 
 CACHE_DIR = DATA_DIR / "cache" / "articles"
 
@@ -36,9 +37,11 @@ def fetch_and_extract_article(url: str, timeout: int = 10) -> Optional[dict[str,
         except Exception:
             pass
 
-    # Téléchargement via trafilatura
+    # Téléchargement via trafilatura avec timeout configuré
     try:
-        downloaded = trafilatura.fetch_url(url)
+        config = use_config()
+        config.set("DEFAULT", "DOWNLOAD_TIMEOUT", str(timeout))
+        downloaded = trafilatura.fetch_url(url, config=config)
         if not downloaded:
             return None
 

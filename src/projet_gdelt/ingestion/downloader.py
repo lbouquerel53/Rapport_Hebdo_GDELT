@@ -6,14 +6,11 @@ from typing import Optional
 
 import polars as pl
 import requests
-from tqdm import tqdm
 
 from projet_gdelt.config import (
     DEFAULT_DAYS_HISTORY,
     DEFAULT_MIN_MENTIONS,
-    GDELT_20_BASE_URL,
     GDELT_DAILY_BASE_URL,
-    GDELT_LASTUPDATE_URL,
     PARQUET_DIR,
     REQUEST_TIMEOUT,
     USER_AGENT,
@@ -73,16 +70,16 @@ def process_zip_bytes_to_parquet(
     available_cols = [c for c in SELECTED_COLUMNS if c in df.columns]
     df = df.select(available_cols)
 
-    # Conversion des types numériques
+    # Conversion vectorisée des types numériques en une seule passe Polars
+    cast_exprs = []
     for col, dtype in COLUMN_DTYPES.items():
         if col in df.columns:
-            try:
-                if dtype == "int64":
-                    df = df.with_columns(pl.col(col).cast(pl.Int64, strict=False))
-                elif dtype == "float64":
-                    df = df.with_columns(pl.col(col).cast(pl.Float64, strict=False))
-            except Exception:
-                pass
+            if dtype == "int64":
+                cast_exprs.append(pl.col(col).cast(pl.Int64, strict=False))
+            elif dtype == "float64":
+                cast_exprs.append(pl.col(col).cast(pl.Float64, strict=False))
+    if cast_exprs:
+        df = df.with_columns(cast_exprs)
 
     # Filtrage strict sur le seuil de mentions
     if "NumMentions" in df.columns:
@@ -123,7 +120,7 @@ def download_daily_archive(
     try:
         response = requests.get(url, headers=headers, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
-    except requests.HTTPError as e:
+    except requests.RequestException as e:
         print(f"[WARN] Archive quotidienne non disponible pour {date_str} ({e})")
         return None
 
